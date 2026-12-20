@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Deep learning pas à pas (Next.js)
 
-## Getting Started
-
-First, run the development server:
+Cours interactif de deep learning en français : 7 séances, 38 leçons, schémas SVG animés,
+défis en QCM et bac à sable de descente de gradient. Portage Next.js (App Router) de la version HTML/JS d'origine.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Routes
+- `/` : programme des 7 séances
+- `/cours/[séance]/[leçon]` : lecteur de leçon (`#eN` = étape N), pré-rendu pour les 38 leçons
+- `/defis` : questions des 7 séances + « calcul express » aléatoire
+- `/bac-a-sable` : neurone, frontière de décision et descente de gradient
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
+- `lib/kit.js`, `lib/seance1.js`, `lib/seances/s2…s7.js` : contenu et scènes SVG du cours (repris tels quels de l'original)
+- `lib/data.ts` : types et assemblage du cours · `lib/progress.ts` : progression (localStorage `dl-pas-a-pas`)
+- `components/LessonPlayer.tsx` : lecteur (animation, lecture auto, clavier ← → R A Espace)
+- `components/three/` : scènes 3D (three.js + react-three-fiber), chargées à la demande. `CostSurface` = surface de coût avec bille et flèche de descente ; `ValleyScene` = séance 2 (leçon 4, étape 4) ; `RaceScene` = séance 5 (leçon 5, étape 5), quatre billes pour les quatre optimiseurs. Repli sur le schéma SVG sans WebGL.
+- `app/globals.css` : feuille de style d'origine
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+D'après le polycopié du Dr Moustapha Mbaye (ESP/UCAD, 2026-2027). Prototype non officiel.
