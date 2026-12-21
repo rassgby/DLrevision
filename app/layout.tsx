@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SiteHeader />
         {children}
+        <footer className="foot">Made by <strong>rassgby</strong></footer>
       </body>
     </html>
   );

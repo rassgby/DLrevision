@@ -23,3 +23,11 @@ npm run build && npm start
 - `app/globals.css` : feuille de style d'origine
 
 D'après le polycopié du Dr Moustapha Mbaye (ESP/UCAD, 2026-2027). Prototype non officiel.
+
+## Interface
+
+- `components/SiteHeader.tsx` : barre du haut (onglets avec icônes, bouton menu, recherche).
+- `components/SearchBox.tsx` : palette de recherche des leçons, `⌘K` / `Ctrl K`.
+- `components/CoursShell.tsx` + `Sidebar.tsx` : sidebar des séances (accordéon, progression), repliable sur grand écran, en tiroir sur petit écran. L'état est dans `lib/nav.ts`.
+- `components/LessonPlayer.tsx` : titre, scène, panneau d'étape, « Vous apprendrez » et barre de navigation en bas (pastilles d'étapes, Précédent / Suivant).
+- Palette pêche/orange : variables `--acc*` dans `app/globals.css`. Les scènes SVG gardent leurs couleurs (`--blue`, `--ben`, `--mal`).

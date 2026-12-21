@@ -64,7 +64,7 @@ function colorAt(q: number, out: THREE.Color) {
 
 
 /** Étiquette de texte : un sprite dessiné sur un canvas 2D (pas de DOM dans la scène). */
-function Label({ text, position, color = "#18202e", size = 0.55 }: { text: string; position: [number, number, number]; color?: string; size?: number }) {
+function Label({ text, position, color = "#2a1f1a", size = 0.55 }: { text: string; position: [number, number, number]; color?: string; size?: number }) {
   const tex = useMemo(() => {
     const c = document.createElement("canvas");
     const family = getComputedStyle(document.body).getPropertyValue("--font-grotesk").trim() || "sans-serif";
@@ -81,7 +81,7 @@ function Label({ text, position, color = "#18202e", size = 0.55 }: { text: strin
     const draw = (str: string, x: number, y: number, size: number) => {
       ctx.font = `700 ${size}px ${family}`;
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      ctx.lineJoin = "round"; ctx.lineWidth = 12; ctx.strokeStyle = "#f6f2eb"; ctx.strokeText(str, x, y);
+      ctx.lineJoin = "round"; ctx.lineWidth = 12; ctx.strokeStyle = "#fbf0e5"; ctx.strokeText(str, x, y);
       ctx.fillStyle = color; ctx.fillText(str, x, y);
     };
     draw(main, 12, c.height / 2 - 4, px);
@@ -274,7 +274,7 @@ function Scene(p: CostSurfaceProps & { capRef: React.RefObject<HTMLDivElement | 
         <meshStandardMaterial vertexColors roughness={0.9} metalness={0} side={THREE.DoubleSide} />
       </mesh>
       <lineSegments geometry={grid}>
-        <lineBasicMaterial color="#18202e" transparent opacity={0.22} />
+        <lineBasicMaterial color="#2a1f1a" transparent opacity={0.22} />
       </lineSegments>
 
       <Line points={base} color="#5b6372" lineWidth={1.4} />

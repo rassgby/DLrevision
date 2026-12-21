@@ -1,13 +1,15 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ALL, QUIZ_BY_ID, lessonKey, lessonPath, s1 } from "@/lib/data";
+import { ALL, QUIZ_BY_ID, TOTAL_LESSONS, lessonKey, lessonPath, s1 } from "@/lib/data";
 import { tex } from "@/lib/tex";
 import { burstAt } from "@/lib/confetti";
 import { getProgress, markDone, setLast, useProgress } from "@/lib/progress";
 import { supportsWebGL } from "@/lib/webgl";
 import Quiz from "./Quiz";
+import { Ico } from "./Icons";
 
 /* three.js n'est téléchargé que pour les étapes qui ont une scène 3D */
 const ValleyScene = dynamic(() => import("./three/ValleyScene"), {
@@ -263,101 +265,135 @@ export default function LessonPlayer({ si, li }: { si: number; li: number }) {
   const webgl = useSyncExternalStore(noop, supportsWebGL, () => false);
   const use3d = !!S.three && webgl;
   const bodyHtml = useMemo(() => tex(S.b || ""), [S.b]);
+  const rank = ALL.slice(0, si).reduce((a, x) => a + x.lessons.length, 0) + li + 1;
   const nextLabel =
     step < n - 1 ? `Suite : ${lesson.steps[step + 1].t}`
     : li < seance.lessons.length - 1 ? `Leçon suivante : ${seance.lessons[li + 1].title}`
     : si < ALL.length - 1 ? `Séance ${ALL[si + 1].n} : ${ALL[si + 1].t}`
     : "Passer aux défis";
+  const nextShort =
+    step < n - 1 ? "Suivant"
+    : li < seance.lessons.length - 1 ? "Leçon suivante"
+    : si < ALL.length - 1 ? "Séance suivante"
+    : "Les défis";
+
+  /* garde l'étape courante visible dans la barre d'étapes */
+  const pillsRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const ol = pillsRef.current, el = ol?.querySelector<HTMLElement>(".sp.c");
+    if (ol && el) ol.scrollTo({ left: el.offsetLeft - ol.clientWidth / 2 + el.offsetWidth / 2, behavior: reduced() ? "auto" : "smooth" });
+  }, [step]);
 
   return (
-    <main className="wrap">
-      <div className="lesson">
-        <section className="card">
-          <div className="crumb">Séance {seance.n} · leçon {li + 1} sur {seance.lessons.length}</div>
-          <div className="lh">
+    <div className="lp">
+      <div className="lp-main">
+        <div className="lp-top">
+          <div>
             <h1>{lesson.title}</h1>
-            <div className="meta"><span>{lesson.min} min</span><span>{lesson.lvl}</span><span>{n} étapes</span></div>
+            <p className="lede">{lesson.lede}</p>
+            <div className="meta"><span>{lesson.lvl}</span><span>{n} étapes</span></div>
           </div>
-          <p className="lede">{lesson.lede}</p>
-          <div className={`stage${paused ? " paused" : ""}`}>
-            <div className="counters" ref={countersRef} />
-            <div className="sctl">
-              <button id="auto" aria-pressed={auto} aria-label="Lecture automatique des étapes (A)" onClick={() => setAuto(!autoRef.current)}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor" /></svg>
-              </button>
-              <button id="replay" aria-label="Rejouer cette étape (R)" onClick={replay}>
-                <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9a6 6 0 1 0 2-4.5M3 3v3.5h3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-              </button>
-              <button id="pause" aria-label={paused ? "Reprendre (Espace)" : "Pause (Espace)"} onClick={() => setPause(!pausedRef.current)}>
-                <svg width="18" height="18" viewBox="0 0 18 18">
-                  {paused ? <path d="M5 3.5l9 5.5-9 5.5z" fill="currentColor" /> : <path d="M6 4v10M12 4v10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />}
-                </svg>
-              </button>
-            </div>
-            {use3d && S.three === "valley" && <ValleyScene timeRef={tRef} />}
-            {use3d && S.three === "race" && <RaceScene timeRef={tRef} />}
-            <svg id="scene" ref={svgRef} viewBox="0 0 640 400" role="img" aria-label="Schéma animé de l’étape" style={use3d ? { display: "none" } : undefined} />
-            <div className="stagectl">
-              {S.ctl === "free" && (
-                <>
-                  <label className="rg"><span>Direction de w</span>
-                    <input type="range" min={0} max={359} step={1} value={ctl.th} onChange={(e) => onCtl("th", +e.target.value)} />
-                    <output>{Math.round(ctl.th)}°</output></label>
-                  <label className="rg"><span>Position (biais)</span>
-                    <input type="range" min={-3} max={3} step={0.05} value={ctl.d} onChange={(e) => onCtl("d", +e.target.value)} />
-                    <output>{f2(ctl.d)}</output></label>
-                </>
-              )}
-              {S.ctl === "scale" && (
-                <label className="rg"><span>Facteur k</span>
-                  <input type="range" min={0.5} max={10} step={0.5} value={ctl.k} onChange={(e) => onCtl("k", +e.target.value)} />
-                  <output>× {ctl.k}</output></label>
-              )}
-            </div>
-            <div className="apbar"><i ref={apFillRef} /></div>
+          <nav className="crumbs" aria-label="Fil d’Ariane">
+            <Link href="/"><Ico n="book" size={20} />Cours</Link>
+            <Ico n="chev" size={18} />
+            <span className="cr">Séance {seance.n}</span>
+          </nav>
+        </div>
+        <div className={`stage${paused ? " paused" : ""}`}>
+          <div className="counters" ref={countersRef} />
+          <div className="sctl">
+            <button id="auto" aria-pressed={auto} aria-label="Lecture automatique des étapes (A)" onClick={() => setAuto(!autoRef.current)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor" /></svg>
+            </button>
+            <button id="replay" aria-label="Rejouer cette étape (R)" onClick={replay}>
+              <svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 9a6 6 0 1 0 2-4.5M3 3v3.5h3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            </button>
+            <button id="pause" aria-label={paused ? "Reprendre (Espace)" : "Pause (Espace)"} onClick={() => setPause(!pausedRef.current)}>
+              <svg width="18" height="18" viewBox="0 0 18 18">
+                {paused ? <path d="M5 3.5l9 5.5-9 5.5z" fill="currentColor" /> : <path d="M6 4v10M12 4v10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />}
+              </svg>
+            </button>
           </div>
-          <div className="tl">
-            <div className="tlh"><span>Dans cette leçon</span><span>Étape {step + 1} sur {n}</span></div>
-            <ol style={{ "--p": n > 1 ? step / (n - 1) : 0 } as React.CSSProperties}>
-              {lesson.steps.map((x, i) => (
-                <li key={i}>
-                  <button className={i === step ? "c" : i < step ? "d" : ""} aria-label={`Étape ${i + 1} : ${x.t}`} aria-current={i === step ? "step" : undefined} onClick={() => applyStep(i)}>{i + 1}</button>
-                  {i === step && <small style={i === 0 ? { left: 0 } : i === n - 1 ? { right: 0 } : undefined}>{x.t}</small>}
-                </li>
-              ))}
-            </ol>
+          {use3d && S.three === "valley" && <ValleyScene timeRef={tRef} />}
+          {use3d && S.three === "race" && <RaceScene timeRef={tRef} />}
+          <svg id="scene" ref={svgRef} viewBox="0 0 640 400" role="img" aria-label="Schéma animé de l’étape" style={use3d ? { display: "none" } : undefined} />
+          <div className="stagectl">
+            {S.ctl === "free" && (
+              <>
+                <label className="rg"><span>Direction de w</span>
+                  <input type="range" min={0} max={359} step={1} value={ctl.th} onChange={(e) => onCtl("th", +e.target.value)} />
+                  <output>{Math.round(ctl.th)}°</output></label>
+                <label className="rg"><span>Position (biais)</span>
+                  <input type="range" min={-3} max={3} step={0.05} value={ctl.d} onChange={(e) => onCtl("d", +e.target.value)} />
+                  <output>{f2(ctl.d)}</output></label>
+              </>
+            )}
+            {S.ctl === "scale" && (
+              <label className="rg"><span>Facteur k</span>
+                <input type="range" min={0.5} max={10} step={0.5} value={ctl.k} onChange={(e) => onCtl("k", +e.target.value)} />
+                <output>× {ctl.k}</output></label>
+            )}
           </div>
-        </section>
-
-        <aside className="panel">
-          <div className="card">
-            <div className="sh"><span>Étape {step + 1} / {n}</span><span className={`tag ${tagCls(S.tag)}`}>{S.tag}</span></div>
-            <div key={step} className="fadein">
-              <h2 id="sTitle">{S.t}</h2>
-              <div className="sbody">
-                {S.b && <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
-                {S.r && <ul className="rl">{S.r.map((x, i) => <li key={i} style={{ animationDelay: `${i * 120}ms` }}>{x}</li>)}</ul>}
-                {S.q && <Quiz key={S.q} q={QUIZ_BY_ID[S.q]} />}
-                {won && <p className="win fadein" style={{ color: "var(--ben)", fontWeight: 600 }}>Bravo : 0 erreur sur 12.</p>}
-              </div>
-            </div>
-            <div className="navb">
-              <button className="btn" disabled={step === 0 && li === 0 && si === 0} onClick={() => go(-1)}>← Retour</button>
-              <button className="btn pri" onClick={() => go(1)}>{nextLabel}</button>
-            </div>
-            <div className="keys">← → étape · R rejouer · Espace pause · A lecture auto</div>
-          </div>
-          <div className="card">
-            <div className="ch">Vous apprendrez</div>
-            <ul className="learn">
-              {lesson.learn.map(([x, a], i) => {
-                const on = step >= a || doneL;
-                return <li key={i} className={on ? `on${a === step && !doneL ? " new" : ""}` : ""}>{x}</li>;
-              })}
-            </ul>
-          </div>
-        </aside>
+          <div className="apbar"><i ref={apFillRef} /></div>
+        </div>
       </div>
-    </main>
+
+      <aside className="panel">
+        <div className="card">
+          <div className="sh"><span>Étape {step + 1} sur {n}</span><span className={`tag ${tagCls(S.tag)}`}>{S.tag}</span></div>
+          <div key={step} className="fadein">
+            <h2 id="sTitle">{S.t}</h2>
+            <div className="sbody">
+              {S.b && <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
+              {S.r && <ul className="rl">{S.r.map((x, i) => <li key={i} style={{ animationDelay: `${i * 120}ms` }}>{x}</li>)}</ul>}
+              {S.q && <Quiz key={S.q} q={QUIZ_BY_ID[S.q]} />}
+              {won && <p className="win fadein" style={{ color: "var(--ben)", fontWeight: 600 }}>Bravo : 0 erreur sur 12.</p>}
+            </div>
+          </div>
+          <div className="keys">← → étape · R rejouer · Espace pause · A lecture auto</div>
+        </div>
+        <div className="card">
+          <div className="ch">
+            <Ico n="target" size={24} />Vous apprendrez
+            <small>{lesson.learn.filter(([, a]) => step >= a || doneL).length}/{lesson.learn.length}</small>
+          </div>
+          <ul className="learn">
+            {lesson.learn.map(([x, a], i) => {
+              const on = step >= a || doneL;
+              return <li key={i} className={on ? `on${a === step && !doneL ? " new" : ""}` : ""}>{x}</li>;
+            })}
+          </ul>
+        </div>
+      </aside>
+
+      <div className="bar" role="group" aria-label="Navigation dans la leçon">
+        <div className="bar-info">
+          <span className="bi-ico"><Ico n="doc" size={24} /></span>
+          <div>
+            <small>Leçon {rank} sur {TOTAL_LESSONS} · <Ico n="clock" size={14} /> {lesson.min} min</small>
+            <b>{lesson.title}</b>
+          </div>
+        </div>
+        <ol className="pills" ref={pillsRef}>
+          {lesson.steps.map((x, i) => (
+            <li key={i}>
+              <button className={`sp ${i === step ? "c" : i < step ? "d" : ""}`} title={x.t} aria-label={`Étape ${i + 1} : ${x.t}`} aria-current={i === step ? "step" : undefined} onClick={() => applyStep(i)}>
+                <span className="n">{i + 1}</span>
+                {i === step && <span className="lbl">{x.t}</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="bar-mini"><b>{step + 1}/{n}</b> {S.t}</div>
+        <div className="bar-nav">
+          <button className="btn" disabled={step === 0 && li === 0 && si === 0} onClick={() => go(-1)} aria-label="Précédent">
+            <Ico n="back" size={18} sw={2.2} /><span className="pv">Précédent</span>
+          </button>
+          <button className="btn pri" onClick={() => go(1)} title={nextLabel} aria-label={nextLabel}>
+            {nextShort}<Ico n="chev" size={18} sw={2.2} />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
