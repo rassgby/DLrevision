@@ -45,6 +45,7 @@ export default function SiteHeader() {
         <Link href="/bac-a-sable" {...tab(path.startsWith("/bac-a-sable"))}><Ico n="flask" /><span className="tt">Bac à sable</span></Link>
       </nav>
       <SearchBox />
+      <span className="by"><small>Made by</small><b>rassgby</b></span>
     </header>
   );
 }

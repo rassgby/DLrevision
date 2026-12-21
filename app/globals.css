@@ -304,3 +304,10 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px
 
 .foot{text-align:center;padding:20px 16px 32px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin:8px max(16px,3vw) 0}
 .foot strong{color:var(--ink);font:700 14px var(--font-grotesk),sans-serif}
+
+/* « Made by » : dans la barre du haut sur grand écran, en pied de page sinon */
+.by{display:flex;flex-direction:column;justify-content:center;line-height:1.15;white-space:nowrap;padding-left:6px}
+.by small{font-size:13px;color:var(--mute)}
+.by b{font:700 16px var(--font-grotesk),sans-serif;color:var(--ink)}
+@media(max-width:1179px){.by{display:none}}
+@media(min-width:1180px){.foot{display:none}}
